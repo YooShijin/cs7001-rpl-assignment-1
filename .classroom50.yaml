@@ -1,0 +1,12 @@
+schema: "classroom50/repo-config/v1"
+classroom: "cs7001-rpl"
+assignment: "assignment-1"
+owner:
+  username: "25m0794-rpl-2026-iitb"
+  id: 316268860
+  accepted_at: "2026-08-21T12:08:37Z"
+source:
+  owner: "cs7001-rpl-iitb"
+  owner_id: 312515471
+  repo: "Assignment_1"
+  branch: "main"
