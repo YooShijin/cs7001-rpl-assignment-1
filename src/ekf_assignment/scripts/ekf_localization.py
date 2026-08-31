@@ -3,7 +3,7 @@
 import argparse
 import os
 import pickle
-
+from math import atan2
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
@@ -51,8 +51,14 @@ def inverse_motion_model(pose_prev, pose):
     # Guard the case where the robot barely moved: below some translation the direction
     # of travel is meaningless and atan2 returns an arbitrary angle.
 
-
-
+    dx = pose[0] - pose_prev[0]
+    dy = pose[1] - pose_prev[1]
+    if(abs(dx) > 0.00001 or abs(dy) > 0.00001):
+        rot1 = atan2(dy, dx) - pose_prev[2]
+    else:
+        rot1 =0
+    trans = ((dx)**2 + (dy)**2)**0.5
+    rot2 = pose[2] - pose_prev[2] - rot1
     ##END_STUDENT_CODE
     return np.array([rot1, trans, rot2])
 
@@ -61,9 +67,8 @@ def probability_density(mean, variance):
     """Zero-mean normal density evaluated at `mean`, with the given VARIANCE."""
     variance = max(variance, 0.00001)          # avoid division by zero
     ##STUDENT_CODE: #TODO:Task1 compute the zero-mean normal density at `mean`.
-
-
-
+    x = mean
+    density =( 1/((2*np.pi*variance)**0.5))*np.exp(-(x**2)/(2*variance))
     ##END_STUDENT_CODE
     return density
 
@@ -74,11 +79,20 @@ def motion_model(x_t, x_t_1, u_t, alpha, marginalise_p3=False):
     # Get the MEASURED motion from the odometry pair u_t, and the HYPOTHESISED motion
     # from (x_t_1, x_t). Both come from inverse_motion_model.
 
-    # Standard deviations from the alpha model
+    x_bar_t_1 = u_t[0]
+    x_bar_t = u_t[1]
+    [rot1, trans, rot2] = inverse_motion_model(x_bar_t_1, x_bar_t)
+    [rot_cap1, trans_cap, rot_cap2] = inverse_motion_model(x_t_1, x_t)
 
+    # Standard deviations from the alpha model
+    dev_r1 = alpha[0]*abs(rot1)+alpha[1]*trans
+    dev_trans = alpha[2]*trans + alpha[3]*(abs(rot1) + abs(rot2))
+    dev_r2 = alpha[0]*abs(rot2)+alpha[1]*trans
     # Densities p1, p2, p3 of the three increments
 
-
+    p1 = probability_density(rot1- rot_cap1, dev_r1**2)
+    p2 = probability_density(trans- trans_cap, dev_trans**2)
+    p3 = probability_density(rot2- rot_cap2, dev_r2**2)
 
     ##END_STUDENT_CODE
     return p1 * p2 if marginalise_p3 else p1 * p2 * p3
