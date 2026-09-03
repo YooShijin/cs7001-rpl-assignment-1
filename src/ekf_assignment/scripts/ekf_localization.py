@@ -241,17 +241,26 @@ def ekf_predict(mu, S, u, R):
     """Propagate the Gaussian belief through the odometry motion model."""
     ##STUDENT_CODE: #TODO:Task3 given the previous gaussian (mu, S), the control u from
     # the inverse motion model, and the noise matrix R, return the new (mu, S).
-
     # Update mu, and wrap its heading to [-pi, pi]
-
+    theta = mu[2] #theta we are taking from prev mu_(t-1)
+    rot1 = u[0]
+    rot2 = u[2]
+    trans = u[1]
+    mu = mu + np.array([trans*np.cos(theta + rot1), trans*np.sin(theta + rot1), rot1 + rot2])
+    mu[2] = wrapToPi(mu[2])
     # Jacobian of the motion model w.r.t. the state, dg/dx
-
+    G = np.array([[1, 0, -trans*np.sin(theta + rot1)],
+                  [0, 1, trans*np.cos(theta + rot1)],
+                  [0, 0, 1]])
     # Jacobian w.r.t. the control, dg/du
+    V = np.array([[-trans*np.sin(theta + rot1), np.cos(theta + rot1), 0],
+                  [ trans*np.cos(theta + rot1), np.sin(theta + rot1), 0],
+                  [ 1, 0, 1]])
 
     # Control noise M from the alpha model
-
+    M = np.diag([ALPHA[0]*u[0]**2 + ALPHA[1]*trans**2, ALPHA[2]*trans**2 + ALPHA[3]*(u[0]**2 + u[2]**2), ALPHA[0]*u[2]**2 + ALPHA[1]*trans**2])
     # Update the covariance
-
+    S = G@S@G.T+V@M@V.T+R
 
 
     ##END_STUDENT_CODE
