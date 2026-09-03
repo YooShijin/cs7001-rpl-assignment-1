@@ -276,26 +276,37 @@ def ekf_correct(mu, S, z, Q, M, gate=INNOVATION_GATE):
     # One update per observed landmark in this measurement.
     for i in range(z.shape[1]):
         ##STUDENT_CODE: #TODO:Task4 given the gaussian (mu, S), the observations z, the
-        # map M and the observation noise Q, return the new gaussian (mu, S).
-
+        # map M and the observation noise Q, return the new gaussian (mu, S).        
+        
         # Get the id of the landmark for this observation, and its position from the map
-
+        j = int(z[2, i])
+        m = M[j]
         # Expected measurement z_hat from the current belief: range and bearing.
+        dx = m[0] - mu[0]; dy = m[1] - mu[1]
+        q = dx*dx + dy*dy
+        z_hat = np.array([np.sqrt(q),
         # Wrap the bearing to [-pi, pi] with wrapToPi.
-
+        wrapToPi(np.arctan2(dy, dx) - mu[2])])
         # Observation model Jacobian H
-
+        H = np.array([[-dx/np.sqrt(q), -dy/np.sqrt(q), 0.0], [ dy/q, -dx/q, -1.0]])
         # Innovation covariance, and the innovation itself.
         # The BEARING component of the innovation must also be wrapped, or a landmark
         # behind the robot gives an innovation of nearly 2*pi.
-
+        Si = H @ S @ H.T + Q # [2x2]
+        nu = z[0:2, i] - z_hat # [2]
+        nu[1] = wrapToPi(nu[1])
         # Innovation gate: skip this observation if the squared Mahalanobis distance
         # exceeds `gate`. This is what protects the filter from a misdecoded marker id.
 
+        if nu @ np.linalg.inv(Si) @ nu > gate: # checking for the threshold kind of thing against gate param
+            continue
         # Kalman gain K, then update mu (wrapping its heading) and S
-
+        K = S @ H.T @ np.linalg.inv(Si)
+        mu = mu + K @ nu
+        mu[2] = wrapToPi(mu[2])
+        S = (np.eye(3) - K @ H) @ S 
         # Delete this line once the block above is implemented.
-        raise NotImplementedError("Task 4: ekf_correct is not implemented yet")
+        # raise NotImplementedError("Task 4: ekf_correct is not implemented yet")
         ##END_STUDENT_CODE
 
     return mu, S
