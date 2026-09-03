@@ -53,12 +53,13 @@ def inverse_motion_model(pose_prev, pose):
 
     dx = pose[0] - pose_prev[0]
     dy = pose[1] - pose_prev[1]
-    if(abs(dx) > 0.00001 or abs(dy) > 0.00001):
-        rot1 = atan2(dy, dx) - pose_prev[2]
+    if abs(dx) > 0.00001 or abs(dy) > 0.00001:
+        rot1 = wrapToPi(atan2(dy, dx) - pose_prev[2])
     else:
-        rot1 =0
-    trans = ((dx)**2 + (dy)**2)**0.5
-    rot2 = pose[2] - pose_prev[2] - rot1
+        rot1 = 0.0
+    trans = (dx**2 + dy**2)**0.5
+    rot2 = wrapToPi(pose[2] - pose_prev[2] - rot1)
+    return np.array([rot1, trans, rot2])
     ##END_STUDENT_CODE
     return np.array([rot1, trans, rot2])
 
@@ -85,7 +86,7 @@ def motion_model(x_t, x_t_1, u_t, alpha, marginalise_p3=False):
     [rot_cap1, trans_cap, rot_cap2] = inverse_motion_model(x_t_1, x_t)
 
     # Standard deviations from the alpha model
-    dev_r1 = alpha[0]*abs(rot1)+alpha[1]*trans
+    dev_r1 = alpha[0]*abs(rot1) +alpha[1]*trans
     dev_trans = alpha[2]*trans + alpha[3]*(abs(rot1) + abs(rot2))
     dev_r2 = alpha[0]*abs(rot2)+alpha[1]*trans
     # Densities p1, p2, p3 of the three increments
@@ -151,7 +152,11 @@ def landmark_observation_model(z, sigma_r, b, x):
     # a landmark at b. `dist` and `normpdf` are provided.
 
 
-
+    
+    dx = b[0] - x[0]
+    dy = b[1] - x[1]
+    r_hat = (dx**2 + dy**2)**0.5
+    density = probability_density(z - r_hat, sigma_r**2)
     ##END_STUDENT_CODE
     return density
 
@@ -181,9 +186,10 @@ def observation_likelihood(z, sigma_z, b, gridmap, extent=None):
     likelihood = np.zeros_like(gridmap, dtype=float)
     ##STUDENT_CODE: #TODO:Task2 evaluate landmark_observation_model at EVERY cell.
     # Use cell_to_world(i, j, gridmap, extent) to turn a cell index into a pose.
-
-
-
+    for i in range(size_x):
+        for j in range(size_y):
+            x_ij = cell_to_world(i, j, gridmap, extent)
+            likelihood[i, j] = landmark_observation_model(z, sigma_z, b, x_ij)      
     ##END_STUDENT_CODE
     assert np.sum(likelihood) != 0, \
         "Sum over likelihood is zero -- error or no implementation!"
@@ -195,8 +201,8 @@ def joint_observation_likelihood(z, sigma_z, b, gridmap, extent=None):
     joint = np.ones_like(gridmap, dtype=float)
     ##STUDENT_CODE: #TODO:Task2 combine the observations. They are independent, so the
     # joint likelihood is the product of the individual fields.
-
-
+    for i in range(len(z)):
+        joint = joint*observation_likelihood(z[i], sigma_z[i], b[i], gridmap, extent)
 
     ##END_STUDENT_CODE
     assert np.sum(joint) != 0, \
@@ -216,7 +222,11 @@ def landmark_observation_model_rb(z_range, z_bearing, sigma_r, sigma_phi, b, x, 
     ##STUDENT_CODE: #TODO:Task2 return the density of a RANGE AND BEARING measurement.
     # Predict both components from the pose, then multiply their densities. Wrap the
     # bearing difference to [-pi, pi] with wrapToPi.
-
+    exp_range = dist(b, x)
+    exp_bearing = wrapToPi(atan2(b[1]-x[1], b[0]-x[0]) - theta)
+    p_r = normpdf(z_range, exp_range, sigma_r)
+    p_phi = normpdf(wrapToPi(z_bearing - exp_bearing), 0.0, sigma_phi)
+    density = p_r * p_phi
 
 
     ##END_STUDENT_CODE
