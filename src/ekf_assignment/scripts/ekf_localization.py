@@ -59,7 +59,6 @@ def inverse_motion_model(pose_prev, pose):
         rot1 = 0.0
     trans = (dx**2 + dy**2)**0.5
     rot2 = wrapToPi(pose[2] - pose_prev[2] - rot1)
-    return np.array([rot1, trans, rot2])
     ##END_STUDENT_CODE
     return np.array([rot1, trans, rot2])
 
@@ -370,17 +369,25 @@ def run_ekf_localization(dataset_path=DEFAULT_DATASET, plot=True,
         ##STUDENT_CODE: #TODO:Task5 implement the predict-and-correct loop.
 
         # Control u for this step, from the odometry pair (prev -> now)
+        u = inverse_motion_model(dataset["odom"][prev], dataset["odom"][now])
 
         # EKF prediction step
+        mu, S = ekf_predict(mu, S, u, R)
+
 
         # Decide whether a correction is possible: `sensor_t` must be neither
         # FLAG_SENSOR_FAILURE nor FLAG_TIME_MISSMATCH, and the observation must be
         # non-empty. Set `corrected` accordingly, since the plot below uses it.
-
+        corrected = False
+        if sensor_t != FLAG_SENSOR_FAILURE and sensor_t != FLAG_TIME_MISSMATCH:
+            z = dataset["z"][sensor_t]
+            if np.size(z) > 0:
+                mu, S = ekf_correct(mu, S, z, Q, M, gate)
+                corrected = True
         # EKF correction step, only if corrected
 
         # Delete this line once the block above is implemented.
-        raise NotImplementedError("Task 5: the EKF loop is not implemented yet")
+        # raise NotImplementedError("Task 5: the EKF loop is not implemented yet")
         ##END_STUDENT_CODE
 
         trace.append(mu.copy())
