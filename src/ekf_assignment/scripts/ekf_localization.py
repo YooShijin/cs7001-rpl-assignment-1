@@ -53,11 +53,12 @@ def inverse_motion_model(pose_prev, pose):
 
     dx = pose[0] - pose_prev[0]
     dy = pose[1] - pose_prev[1]
-    if abs(dx) > 0.00001 or abs(dy) > 0.00001:
+    trans = (dx**2 + dy**2)**0.5
+    if trans > 0.00001:
         rot1 = wrapToPi(atan2(dy, dx) - pose_prev[2])
     else:
         rot1 = 0.0
-    trans = (dx**2 + dy**2)**0.5
+    
     rot2 = wrapToPi(pose[2] - pose_prev[2] - rot1)
     ##END_STUDENT_CODE
     return np.array([rot1, trans, rot2])
